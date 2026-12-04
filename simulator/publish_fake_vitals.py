@@ -3,45 +3,28 @@ import random
 import sys
 import time
 from datetime import datetime, timezone
-
 import paho.mqtt.client as mqtt
 
 BROKER = "localhost"
 PORT = 1883
 TOPIC = "vitasense/vitals"
-
 FAST = "--fast" in sys.argv
 INTERVAL = 0.5 if FAST else 5
 
-
 def generate_vitals():
-    anomaly = random.random() < 0.05
-    if anomaly:
-        bpm = random.randint(150, 180)
-        spo2 = random.uniform(85, 92)
-        temp = random.uniform(38.5, 40.0)
-        ecg = random.randint(1800, 2300)
+    r = random.random()
+    if r < 0.01:
+        return {"bpm": 0.0, "spo2": 0.0, "temp": 0.0, "ecg": 0, "timestamp": datetime.now(timezone.utc).isoformat(), "anomaly": True}
+    elif r < 0.05:
+        return {"bpm": random.randint(140, 180), "spo2": random.uniform(85, 92), "temp": random.uniform(38.5, 40.0), "ecg": random.randint(1800, 2300), "timestamp": datetime.now(timezone.utc).isoformat(), "anomaly": True}
     else:
-        bpm = random.randint(65, 95)
-        spo2 = random.uniform(95, 99)
-        temp = random.uniform(36.3, 37.2)
-        ecg = random.randint(1950, 2150)
-    return {
-        "ecg": ecg,
-        "bpm": round(bpm, 1),
-        "spo2": round(spo2, 1),
-        "temp": round(temp, 2),
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "anomaly": anomaly,
-    }
-
+        return {"bpm": random.randint(65, 95), "spo2": random.uniform(95, 99), "temp": random.uniform(32.5, 34.5), "ecg": random.randint(1950, 2150), "timestamp": datetime.now(timezone.utc).isoformat(), "anomaly": False}
 
 def main():
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     client.connect(BROKER, PORT, 60)
     client.loop_start()
-    mode = "FAST" if FAST else "normal"
-    print(f"[{mode}] Publishing to '{TOPIC}' every {INTERVAL}s. Ctrl+C to stop.")
+    print(f"Publishing to '{TOPIC}' every {INTERVAL}s. Ctrl+C to stop.")
     try:
         while True:
             v = generate_vitals()
@@ -54,7 +37,6 @@ def main():
     finally:
         client.loop_stop()
         client.disconnect()
-
 
 if __name__ == "__main__":
     main()
